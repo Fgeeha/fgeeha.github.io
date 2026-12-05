@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vi с нуля — учебник и песочница</title>
+<meta name="description" content="Практика vi в браузере: режимы, навигация, редактирование, поиск и сохранение файла.">
+<style>
+:root { color-scheme:dark; --bg:#0d1017; --panel:#141922; --raised:#1a2029; --ink:#e6ebf1; --dim:#a1aebe; --line:#2a3443; --blue:#69b5ff; --green:#66e3ae; --amber:#ffc16e; --mono:ui-monospace,SFMono-Regular,Consolas,monospace }
+* { box-sizing:border-box }
+html { scroll-behavior:smooth }
+body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.65 system-ui,sans-serif }
+a { color:var(--blue) }
+:focus-visible { outline:2px solid var(--blue); outline-offset:3px }
+.grid { position:absolute; inset:0 0 auto; height:650px; pointer-events:none; opacity:.27; background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px); background-size:52px 52px; mask-image:linear-gradient(#000,transparent) }
+#progress { position:fixed; inset:0 auto auto 0; width:0; height:3px; background:var(--blue); z-index:4 }
+.layout { position:relative; display:grid; grid-template-columns:235px minmax(0,1fr); max-width:1420px; margin:auto; padding:0 28px }
+aside { position:sticky; top:0; height:100dvh; overflow:auto; border-right:1px solid var(--line); padding:32px 22px 24px 0 }
+.brand { font:700 19px var(--mono); text-decoration:none }
+.sub,.group,.nav a,.label,.bar { font-family:var(--mono) }
+.sub,.group,.label { color:var(--dim); font-size:12px }
+.sub { margin:8px 0 22px }
+.group { margin:24px 10px 6px; letter-spacing:.12em }
+.home { font-size:13px }
+.nav a { display:block; padding:8px 10px; font-size:12px; color:var(--dim); text-decoration:none; border-radius:6px }
+.nav a:hover,.nav a[aria-current] { background:var(--raised); color:var(--blue) }
+main { min-width:0; padding:0 0 40px 44px }
+.hero { padding:72px 0 48px; border-bottom:1px solid var(--line) }
+.kicker { color:var(--blue); font:12px var(--mono); letter-spacing:.15em }
+h1 { margin:22px 0; font-size:clamp(44px,6.6vw,82px); line-height:1.04; letter-spacing:-.05em }
+h1 span { color:var(--blue) }
+.lede { max-width:650px; color:var(--dim); font-size:19px; margin-bottom:26px }
+.primary { display:inline-block; background:#173b53; border:1px solid #37749b; color:#b5e5ff; padding:9px 16px; border-radius:6px; text-decoration:none }
+.primary:hover { background:#23516f }
+section { margin:60px 0; scroll-margin-top:24px }
+h2 { display:flex; gap:14px; align-items:baseline; margin:0 0 20px; font-size:clamp(23px,3vw,32px); line-height:1.2 }
+h2 b { font:13px var(--mono); color:var(--blue); border:1px solid var(--line); border-radius:4px; padding:4px 8px }
+h3 { margin:0 0 8px; font-size:17px }
+p { margin:0 0 16px; color:var(--dim) }
+code,kbd { font:.87em var(--mono); color:#a1d3ff; background:var(--raised); border:1px solid var(--line); border-radius:4px; padding:2px 5px }
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+.cards article,.notice,.panel { background:var(--panel); border:1px solid var(--line); border-radius:9px; min-width:0 }
+.cards article,.notice { padding:17px 20px }
+.cards p,.notice p { margin:0; font-size:14px }
+.notice { border-left:3px solid var(--amber); margin:18px 0 }
+table { width:100%; border-collapse:collapse; text-align:left; font-size:14px }
+th,td { border-bottom:1px solid var(--line); padding:10px 12px; vertical-align:top }
+th { background:var(--panel); color:var(--blue) }
+td { color:var(--dim) }
+td:first-child { white-space:nowrap }
+button,select,input,textarea { font:inherit; color:inherit }
+button,select { cursor:pointer; padding:7px 11px; min-height:40px; background:var(--raised); border:1px solid #435166; border-radius:6px }
+button:hover { border-color:var(--blue) }
+button:disabled { opacity:.5; cursor:default }
+.toolbar,.keys { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.toolbar { margin:0 0 14px }
+.toolbar label { display:grid; gap:6px }
+.toolbar { align-items:end }
+.lab { display:grid; grid-template-columns:minmax(0,2fr) minmax(245px,1fr); gap:14px; align-items:start }
+.bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; background:var(--raised); padding:10px 14px; border-radius:8px 8px 0 0; border-bottom:1px solid var(--line); font-size:12px }
+#mode { color:var(--green) }
+.editor-wrap { background:#090d14; padding:10px }
+#edit { display:block; width:100%; min-height:235px; resize:vertical; border:0; padding:8px; background:transparent; color:var(--ink); caret-color:var(--green); font:16px/1.65 var(--mono); tab-size:4; border-radius:4px }
+#edit[hidden] { display:none }
+#edit::selection { color:#081015; background:var(--green) }
+#closed { min-height:235px; padding:15px; color:var(--dim) }
+#ex-form { padding:8px 12px; display:flex; gap:8px; border-top:1px solid var(--line); align-items:center; font:14px var(--mono) }
+#ex-form[hidden] { display:none }
+#ex { flex:1; min-width:0; border:1px solid #435166; background:#090d14; border-radius:4px; padding:8px }
+#message { min-height:48px; padding:12px 14px; margin:0; border-top:1px solid var(--line); font:13px/1.5 var(--mono); overflow-wrap:anywhere }
+.keys { padding:10px 12px; border-top:1px solid var(--line) }
+.keys button { padding:5px 9px; font:13px var(--mono) }
+.task { padding:17px }
+.task p,.task summary { font-size:14px }
+.task details { margin:12px 0 0 }
+.task details p { margin:8px 0 0 }
+.task .done { color:var(--green); min-height:24px }
+pre { overflow:auto; padding:16px; border:1px solid var(--line); border-radius:7px; background:var(--panel); font:14px/1.65 var(--mono) }
+pre code { color:inherit; border:0; padding:0; background:none }
+footer { border-top:1px solid var(--line); padding:20px 0; color:var(--dim); display:flex; gap:16px; justify-content:space-between; flex-wrap:wrap; font-size:13px }
+#menu { display:none }
+@media(max-width:980px) { .lab { grid-template-columns:1fr } }
+@media(max-width:740px) {
+  .layout { display:block; padding:0 17px }
+  aside { display:none; position:static; height:auto; border:0; padding:16px 0 }
+  aside.open { display:block }
+  #menu { display:block; position:relative; margin:14px 17px 0 }
+  main { padding:0 0 28px }
+  .hero { padding:36px 0 34px }
+  section { margin:44px 0 }
+  .cards { grid-template-columns:1fr }
+  th,td { padding:8px }
+}
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto } }
+</style>
+</head>
+<body>
+<div class="grid" aria-hidden="true"></div>
+<div id="progress" aria-hidden="true"></div>
+<button id="menu" aria-expanded="false" aria-controls="sidebar">☰ Оглавление</button>
+<div class="layout">
+<aside id="sidebar">
+  <a class="brand" href="#top">›_ VI</a>
+  <p class="sub">От первого нажатия до :wq</p>
+  <a class="home" href="https://fgeeha.github.io/study/">← Учебные материалы</a>
+  <nav class="nav" aria-label="Оглавление">
+    <p class="group">ОСНОВЫ</p>
+    <a href="#modes">01 · Режимы работы</a>
+    <a href="#movement">02 · Перемещение</a>
+    <a href="#editing">03 · Правки и поиск</a>
+    <a href="#saving">04 · Сохранение и выход</a>
+    <p class="group">ПРАКТИКА</p>
+    <a href="#sandbox">05 · Песочница</a>
+    <a href="#terminal">06 · Настоящий терминал</a>
+  </nav>
+</aside>
+<main id="top">
+<header class="hero">
+  <p class="kicker">ТЕРМИНАЛ / С НУЛЯ</p>
+  <h1>Освой <span>vi.</span><br>Руками.</h1>
+  <p class="lede">Открой учебный файл, исправь конфигурацию и сохрани изменения. Команды можно отработать прямо в браузере.</p>
+  <a class="primary" href="#sandbox">Открыть песочницу ↘</a>
+</header>
+
+<section id="modes">
+  <h2><b>01</b> Режимы работы</h2>
+  <div class="cards">
+    <article><h3>Обычный</h3><p>В этом режиме редактор открывает файл. Клавиши перемещают курсор и выполняют правки. Нажми <kbd>i</kbd>, чтобы начать ввод.</p></article>
+    <article><h3>Вставка</h3><p>Клавиши печатают текст. Нажми <kbd>Esc</kbd>, чтобы вернуться в обычный режим.</p></article>
+    <article><h3>Командная строка</h3><p>В обычном режиме нажми <kbd>:</kbd> для команды или <kbd>/</kbd> для поиска. Подтверди ввод через <kbd>Enter</kbd>.</p></article>
+  </div>
+</section>
+<section id="movement">
+  <h2><b>02</b> Перемещение</h2>
+  <table><thead><tr><th scope="col">Клавиши</th><th scope="col">Действие</th></tr></thead><tbody>
+    <tr><td><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></td><td>Влево, вниз, вверх, вправо.</td></tr>
+    <tr><td><kbd>0</kbd> <kbd>$</kbd></td><td>Начало строки и её последний символ.</td></tr>
+    <tr><td><kbd>w</kbd> <kbd>b</kbd></td><td>К началу следующего слова и назад к началу слова.</td></tr>
+    <tr><td><kbd>1G</kbd> <kbd>G</kbd></td><td>К первой и последней строке. <kbd>3G</kbd> переносит на третью строку.</td></tr>
+  </tbody></table>
+  <p>Печатай последовательности по одной клавише. Например, <kbd>3</kbd>, затем <kbd>j</kbd> перемещают курсор на три строки вниз.</p>
+</section>
+<section id="editing">
+  <h2><b>03</b> Правки и поиск</h2>
+  <table><thead><tr><th scope="col">Клавиши</th><th scope="col">Действие</th></tr></thead><tbody>
+    <tr><td><kbd>i</kbd> <kbd>a</kbd> <kbd>o</kbd></td><td>Вставка перед курсором, после него и на новой строке ниже.</td></tr>
+    <tr><td><kbd>x</kbd> <kbd>dd</kbd></td><td>Удалить символ под курсором или всю строку.</td></tr>
+    <tr><td><kbd>yy</kbd> <kbd>p</kbd></td><td>Скопировать строку и вставить её ниже текущей. После <kbd>x</kbd> клавиша <kbd>p</kbd> вставляет удалённый символ после курсора.</td></tr>
+    <tr><td><kbd>u</kbd></td><td>Отменить последнюю правку. В песочнице отмену можно повторять.</td></tr>
+    <tr><td><kbd>/debug</kbd></td><td>Найти <code>debug</code> вперёд. <kbd>n</kbd> повторяет поиск, <kbd>N</kbd> ищет в обратном направлении.</td></tr>
+  </tbody></table>
+</section>
+<section id="saving">
+  <h2><b>04</b> Сохранение и выход</h2>
+  <table><thead><tr><th scope="col">Команда</th><th scope="col">Действие</th></tr></thead><tbody>
+    <tr><td><kbd>:w</kbd></td><td>Сохранить файл и продолжить работу.</td></tr>
+    <tr><td><kbd>:q</kbd></td><td>Выйти, если нет несохранённых правок.</td></tr>
+    <tr><td><kbd>:wq</kbd></td><td>Сохранить файл и выйти.</td></tr>
+    <tr><td><kbd>:q!</kbd></td><td>Выйти, отбросив правки после последнего сохранения.</td></tr>
+  </tbody></table>
+  <div class="notice"><p>Если символы вместо выполнения команд попадают в текст, нажми <kbd>Esc</kbd> и проверь, что клавиатура в английской раскладке.</p></div>
+</section>
+<section id="sandbox">
+  <h2><b>05</b> Песочница</h2>
+  <p>Выбери задание и нажми на текст файла. Пользуйся клавиатурой или кнопками под редактором.</p>
+  <div class="toolbar">
+    <label class="label" for="scenario">Упражнение
+      <select id="scenario">
+        <option>1 · Навигация</option><option>2 · Правка конфига</option><option>3 · Удаление и вставка</option><option>4 · Поиск по журналу</option><option>5 · Сохранение и выход</option>
+      </select>
+    </label>
+    <button id="reset" type="button">Сбросить упражнение</button>
+  </div>
+  <div class="lab">
+    <div class="panel">
+      <div class="bar"><strong id="filename"></strong><strong id="mode"></strong><span id="position"></span></div>
+      <div class="editor-wrap">
+        <textarea id="edit" aria-label="Текст учебного файла" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" readonly></textarea>
+        <div id="closed" hidden>Файл закрыт. Чтобы повторить упражнение, нажми «Сбросить упражнение».</div>
+      </div>
+      <form id="ex-form" hidden>
+        <label id="prompt" for="ex">:</label>
+        <input id="ex" aria-label="Команда или поисковый запрос" maxlength="160" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">
+        <button type="submit">Enter</button>
+        <button id="cancel" type="button">Esc</button>
+      </form>
+      <p id="message" role="status"></p>
+      <div class="keys" id="keys" aria-label="Клавиши для тренировки">
+        <button data-key="Escape">Esc</button><button data-key="h" aria-label="h, влево">← h</button><button data-key="j" aria-label="j, вниз">↓ j</button><button data-key="k" aria-label="k, вверх">↑ k</button><button data-key="l" aria-label="l, вправо">→ l</button><button data-key="0">0</button><button data-key="G">G</button><button data-key="i">i</button><button data-key="a">a</button><button data-key="o">o</button><button data-key="x">x</button><button data-key="dd">dd</button><button data-key="yy">yy</button><button data-key="p">p</button><button data-key="u">u</button><button data-key="/">/</button><button data-key="n">n</button><button data-key=":">:</button>
+      </div>
+    </div>
+    <div class="panel task">
+      <h3 id="task-title"></h3>
+      <p id="task-text"></p>
+      <p id="task-status" class="done" role="status"></p>
+      <details id="hint"><summary>Подсказка</summary><p id="hint-text"></p></details>
+    </div>
+  </div>
+  <p class="notice">Сохранение действует до сброса упражнения, смены упражнения или перезагрузки страницы. Поиск идёт по буквальному тексту с учётом регистра. В терминале vi поддерживает шаблоны поиска и дополнительные команды.</p>
+  <noscript><p>Для песочницы нужен JavaScript. Команды можно повторить в терминале по инструкции ниже.</p></noscript>
+</section>
+<section id="terminal">
+  <h2><b>06</b> Повтори в терминале</h2>
+  <p>Создай отдельный учебный файл и открой его в vi.</p>
+  <pre><code>lab_dir=$(mktemp -d) &amp;&amp;
+  printf 'port=8080\ndebug=true\n' &gt; "$lab_dir/app.conf" &amp;&amp;
+  vi "$lab_dir/app.conf"</code></pre>
+  <ol>
+    <li>Нажми <kbd>x</kbd> в первой строке и <kbd>u</kbd>, чтобы отменить правку.</li>
+    <li>Найди вторую строку через <kbd>/debug</kbd> и <kbd>Enter</kbd>.</li>
+    <li>Нажми <kbd>dd</kbd>, потом <kbd>o</kbd> и введи <code>debug=false</code>. Нажми <kbd>Esc</kbd>.</li>
+    <li>Введи <kbd>:wq</kbd> и нажми <kbd>Enter</kbd>. После выхода проверь файл командой <code>cat "$lab_dir/app.conf"</code>.</li>
+  </ol>
+</section>
+<footer><span>›_ vi с нуля</span><a href="#top">К началу страницы ↑</a></footer>
+</main>
+</div>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const editor = byId("edit");
+const scenario = byId("scenario");
+const form = byId("ex-form");
+const ex = byId("ex");
+const keys = byId("keys");
+const lessons = [
+  {
+    name:"notes.txt", text:"one two three\nalpha beta\nlast line",
+    title:"Перейди к началу последней строки",
+    task:"Начни с первой строки и используй команду перемещения.",
+    hint:"Нажми Shift+G. В vi это команда G.",
+    check:() => practiced.has("G") && row === 2 && col === 0
+  },
+  {
+    name:"app.conf", text:"port=8080\ndebug=true\nworkers=4",
+    title:"Выключи отладку",
+    task:"Замени debug=true на debug=false и вернись в обычный режим.",
+    hint:"Перейди на строку debug=true. Выполни 0, затем 10x. Нажми i, введи debug=false и нажми Esc. С экрана можно удалить строку через dd, затем создать её через o с первой строки.",
+    check:() => editor.value === "port=8080\ndebug=false\nworkers=4"
+  },
+  {
+    name:"services.txt", text:"api\nobsolete\nworker",
+    title:"Удали строку и скопируй другую",
+    task:"Удали obsolete и добавь ещё одну строку api сразу после первой.",
+    hint:"Нажми j и dd. Затем k, yy и p.",
+    check:() => editor.value === "api\napi\nworker"
+  },
+  {
+    name:"app.log", text:"INFO ready\nWARN disk\nINFO retry\nWARN timeout",
+    title:"Найди второе предупреждение",
+    task:"Начни поиск по WARN и повтори его до строки WARN timeout.",
+    hint:"Введи /WARN, нажми Enter, затем n.",
+    check:() => query === "WARN" && practiced.has("n") && row === 3 && col === 0
+  },
+  {
+    name:"server.env", text:"PORT=8080",
+    title:"Добавь настройку и сохрани файл",
+    task:"Добавь вторую строку LOG_LEVEL=info, сохрани изменения и выйди.",
+    hint:"Нажми o, введи LOG_LEVEL=info, нажми Esc, затем выполни :wq через Enter.",
+    check:() => mode === "closed" && saved === "PORT=8080\nLOG_LEVEL=info"
+  }
+];
+
+let lesson, saved, mode, row, col, count, pending, register, history, insertion, query, prompt, practiced;
+const lines = () => editor.value.split("\n");
+const lineOffset = (rows, index) => rows.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
+const previous = (text, index) => index - (Array.from(text.slice(0, index)).pop() || "").length;
+const next = (text, index) => index + (String.fromCodePoint(text.codePointAt(index) ?? 32)).length;
+const snapshot = () => ({text:editor.value, row, col});
+const message = text => { byId("message").textContent = text; };
+
+function setPosition(index) {
+  const preceding = editor.value.slice(0, index).split("\n");
+  row = preceding.length - 1;
+  col = preceding[row].length;
+}
+
+function refresh() {
+  const rows = lines();
+  if (mode === "normal" || mode === "command") {
+    row = Math.min(Math.max(0, row), rows.length - 1);
+    const line = rows[row];
+    col = Math.min(Math.max(0, col), previous(line, line.length));
+    if (/[\uDC00-\uDFFF]/.test(line[col] || "")) col -= 1;
+    const start = lineOffset(rows, row) + col;
+    editor.setSelectionRange(start, line.length ? lineOffset(rows, row) + next(line, col) : start);
+    const lineHeight = parseFloat(getComputedStyle(editor).lineHeight);
+    const top = row * lineHeight;
+    if (top < editor.scrollTop || top + lineHeight > editor.scrollTop + editor.clientHeight - 16) {
+      editor.scrollTop = Math.max(0, top - lineHeight);
+    }
+  }
+  editor.readOnly = mode !== "insert";
+  editor.hidden = mode === "closed";
+  byId("closed").hidden = mode !== "closed";
+  form.hidden = mode !== "command";
+  byId("mode").textContent = {normal:"ОБЫЧНЫЙ", insert:"ВСТАВКА", command:prompt === "/" ? "ПОИСК" : "КОМАНДА", closed:"ФАЙЛ ЗАКРЫТ"}[mode];
+  byId("position").textContent = mode === "closed" ? "" :
+    `Строка ${row + 1}, столбец ${Array.from(rows[row].slice(0, col)).length + 1}${editor.value === saved ? "" : " · изменён"}`;
+  for (const button of keys.querySelectorAll("button")) {
+    button.disabled = mode !== "normal" && !(mode === "insert" && button.dataset.key === "Escape");
+  }
+  byId("task-status").textContent = (mode === "normal" || mode === "closed") && lesson.check() ? "✓ Задание выполнено" : "";
+}
+
+function reset() {
+  lesson = lessons[scenario.selectedIndex];
+  saved = editor.value = lesson.text;
+  mode = "normal";
+  row = col = 0;
+  count = pending = query = prompt = "";
+  register = insertion = null;
+  history = [];
+  practiced = new Set();
+  editor.scrollTop = editor.scrollLeft = 0;
+  byId("filename").textContent = lesson.name;
+  byId("task-title").textContent = lesson.title;
+  byId("task-text").textContent = lesson.task;
+  byId("hint-text").textContent = lesson.hint;
+  byId("hint").open = false;
+  message("Нажми на файл или воспользуйся кнопками.");
+  refresh();
+}
+
+function beginInsert(key, rows, line) {
+  insertion = snapshot();
+  const start = lineOffset(rows, row);
+  let index = start + col;
+  if (key === "a" && line) index = start + next(line, col);
+  if (key === "o") {
+    index = start + line.length;
+    editor.setRangeText("\n", index, index);
+    index++;
+  }
+  mode = "insert";
+  setPosition(index);
+  refresh();
+  editor.focus();
+  editor.setSelectionRange(index, index);
+  message("Нажми Esc, чтобы закончить вставку.");
+}
+
+function endInsert() {
+  const index = editor.selectionStart;
+  setPosition(index);
+  if (col > 0) setPosition(previous(editor.value, index));
+  if (editor.value !== insertion.text) history.push(insertion);
+  insertion = null;
+  mode = "normal";
+  message("");
+  refresh();
+}
+
+function find(direction, initial = false) {
+  if (!query) {
+    message("Введи текст для поиска через /.");
+    return;
+  }
+  const text = editor.value;
+  const start = lineOffset(lines(), row) + col;
+  let match = direction > 0 ? text.indexOf(query, start + 1) : -1;
+  if (direction < 0 && start > 0) match = text.lastIndexOf(query, start - 1);
+  if (match < 0) match = direction > 0 ? text.indexOf(query) : text.lastIndexOf(query);
+  if (match < 0) {
+    message("Совпадений нет.");
+    return;
+  }
+  setPosition(match);
+  if (!initial) practiced.add(direction > 0 ? "n" : "N");
+  message(`Найдено: ${query}`);
+}
+
+function normalKey(key) {
+  const rows = lines();
+  const line = rows[row];
+  if (/^[0-9]$/.test(key) && (key !== "0" || count)) {
+    if (count.length < 4) count += key;
+    message(pending + count);
+    return;
+  }
+  if ((key === "d" || key === "y") && !pending) {
+    pending = key;
+    message(count + key);
+    return;
+  }
+  const times = Number(count) || 1;
+  const addressed = Boolean(count);
+  const double = pending === key;
+  const unfinished = Boolean(pending);
+  count = pending = "";
+  message("");
+  if (unfinished && !double && key !== "Escape") {
+    message("Здесь доступны команды dd и yy.");
+    return;
+  }
+
+  if (key === ":" || key === "/") {
+    mode = "command";
+    prompt = key;
+    byId("prompt").textContent = prompt;
+    ex.value = "";
+    refresh();
+    ex.focus();
+    return;
+  }
+  if (["i", "a", "o"].includes(key)) {
+    beginInsert(key, rows, line);
+    return;
+  }
+
+  switch (key) {
+    case "Escape": break;
+    case "h":
+    case "ArrowLeft":
+      for (let i = 0; i < times && col > 0; i++) col = previous(line, col);
+      break;
+    case "l":
+    case "ArrowRight":
+      for (let i = 0; i < times && col < line.length; i++) col = next(line, col);
+      break;
+    case "j":
+    case "ArrowDown": row += times; break;
+    case "k":
+    case "ArrowUp": row -= times; break;
+    case "0":
+    case "Home": col = 0; break;
+    case "$":
+    case "End": col = previous(line, line.length); break;
+    case "G":
+      row = addressed ? times - 1 : rows.length - 1;
+      col = 0;
+      practiced.add("G");
+      break;
+    case "w":
+    case "b": {
+      const starts = Array.from(editor.value.matchAll(/[\p{L}\p{N}\p{M}_]+|[^\s\p{L}\p{N}\p{M}_]+/gu), match => match.index);
+      const at = lineOffset(rows, row) + col;
+      const candidates = key === "w" ? starts.filter(index => index > at) : starts.filter(index => index < at).reverse();
+      const last = key === "w" ? editor.value.length : 0;
+      setPosition(candidates[times - 1] ?? last);
+      break;
+    }
+    case "x": {
+      if (!line) break;
+      let end = col;
+      for (let i = 0; i < times && end < line.length; i++) end = next(line, end);
+      history.push(snapshot());
+      register = {text:line.slice(col, end), linewise:false};
+      rows[row] = line.slice(0, col) + line.slice(end);
+      editor.value = rows.join("\n");
+      break;
+    }
+    case "d":
+    case "y": {
+      const copied = rows.slice(row, row + times);
+      register = {text:copied, linewise:true};
+      if (key === "d") {
+        history.push(snapshot());
+        rows.splice(row, times);
+        editor.value = rows.join("\n");
+        col = 0;
+      } else {
+        message(`Скопировано строк: ${copied.length}`);
+      }
+      break;
+    }
+    case "p": {
+      if (!register) {
+        message("Буфер пуст. Скопируй строку через yy.");
+        break;
+      }
+      history.push(snapshot());
+      if (register.linewise) {
+        const repeated = Array.from({length:times}, () => register.text.join("\n")).join("\n");
+        rows.splice(row + 1, 0, repeated);
+        editor.value = rows.join("\n");
+        row++;
+        col = 0;
+      } else {
+        const from = line ? next(line, col) : 0;
+        const repeated = register.text.repeat(times);
+        rows[row] = line.slice(0, from) + repeated + line.slice(from);
+        editor.value = rows.join("\n");
+        col = previous(rows[row], from + repeated.length);
+      }
+      break;
+    }
+    case "u": {
+      const last = history.pop();
+      if (last) {
+        editor.value = last.text;
+        row = last.row;
+        col = last.col;
+        message("Правка отменена.");
+      } else message("История правок пуста.");
+      break;
+    }
+    case "n": find(1); break;
+    case "N": find(-1); break;
+    default: message(`Клавиша ${key} не поддерживается в обычном режиме.`);
+  }
+  refresh();
+}
+
+function resume() {
+  mode = "normal";
+  refresh();
+  editor.focus();
+}
+
+editor.addEventListener("keydown", event => {
+  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.key === "Tab") return;
+  if (mode === "insert") {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      endInsert();
+    }
+    return;
+  }
+  if (mode !== "normal" || ["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key)) return;
+  event.preventDefault();
+  normalKey(event.key);
+});
+editor.addEventListener("input", () => {
+  setPosition(editor.selectionStart);
+  refresh();
+});
+editor.addEventListener("click", () => {
+  setPosition(editor.selectionStart);
+  refresh();
+});
+keys.addEventListener("pointerdown", event => {
+  if (event.target.closest("button") && document.activeElement === editor) event.preventDefault();
+});
+keys.addEventListener("click", event => {
+  const key = event.target.closest("button")?.dataset.key;
+  if (!key) return;
+  if (mode === "insert" && key === "Escape") {
+    endInsert();
+    editor.focus();
+  } else if (mode === "normal") {
+    editor.focus();
+    for (const part of key === "Escape" ? [key] : key) normalKey(part);
+  }
+});
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const value = ex.value;
+  if (prompt === "/") {
+    if (value) query = value;
+    find(1, true);
+    resume();
+    return;
+  }
+  const command = value.trim();
+  if (command === "w" || command === "wq") {
+    saved = editor.value;
+    message(`Файл ${lesson.name} сохранён.`);
+  }
+  if (command === "q" && saved !== editor.value) {
+    message("Есть несохранённые правки. Используй :wq или :q!.");
+  } else if (["q", "q!", "wq"].includes(command)) {
+    editor.value = saved;
+    mode = "closed";
+    message(command === "wq" ? "Файл сохранён и закрыт." : "Файл закрыт.");
+    refresh();
+    byId("reset").focus();
+    return;
+  } else if (command !== "w") {
+    message("Доступные команды: :w, :q, :wq, :q!.");
+  }
+  resume();
+});
+byId("cancel").addEventListener("click", resume);
+ex.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    resume();
+  }
+});
+scenario.addEventListener("change", reset);
+byId("reset").addEventListener("click", () => {
+  reset();
+  editor.focus();
+});
+const menu = byId("menu");
+function toggleMenu(open) {
+  menu.setAttribute("aria-expanded", String(open));
+  byId("sidebar").classList.toggle("open", open);
+}
+menu.addEventListener("click", () => toggleMenu(menu.getAttribute("aria-expanded") === "false"));
+const navLinks = [...document.querySelectorAll(".nav a")];
+navLinks.forEach(link => link.addEventListener("click", () => toggleMenu(false)));
+const sections = navLinks.map(link => document.querySelector(link.hash));
+function updateNavigation() {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  byId("progress").style.width = `${scrollable > 0 ? 100 * window.scrollY / scrollable : 0}%`;
+  const current = sections.findLastIndex(section => section.getBoundingClientRect().top <= 90);
+  navLinks.forEach((link, index) => {
+    if (index === current) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+}
+window.addEventListener("scroll", updateNavigation, {passive:true});
+window.addEventListener("resize", updateNavigation);
+reset();
+updateNavigation();
+</script>
+</body>
+</html>
