@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust с нуля — до первого проекта</title>
+<meta name="description" content="Учебник Rust с нуля: Cargo, владение и заимствование, практические задания и первый консольный проект.">
+<style>
+  :root{
+    --bg:#0d1017;
+    --panel:#141922;
+    --panel-2:#1a2029;
+    --ink:#e6ebf1;
+    --ink-dim:#9aa7b8;
+    --ink-faint:#5f6d7e;
+    --line:#242c38;
+    --line-bright:#33404f;
+    --acc:#5ee6a8;       /* сигнальный зелёный */
+    --acc-2:#4aa8ff;     /* холодный синий */
+    --acc-3:#ffb454;     /* янтарь */
+    --acc-4:#ff6b6b;     /* красный */
+    --rust:#ffab76;    /* фирменный голубой Go */
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.62;-webkit-font-smoothing:antialiased;
+    font-feature-settings:"ss01","cv01"}
+  ::selection{background:var(--rust);color:#02121a}
+
+  .grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 15%,transparent 70%);}
+
+  /* ---------- раскладка: боковое оглавление + контент ---------- */
+  .layout{position:relative;z-index:1;max-width:1240px;margin:0 auto;
+    display:grid;grid-template-columns:250px 1fr;gap:0;padding:0 24px}
+  .wrap{max-width:860px;width:100%}
+
+  /* боковое оглавление */
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 22px 40px 0;
+    border-right:1px solid var(--line);scrollbar-width:thin}
+  aside::-webkit-scrollbar{width:6px}
+  aside::-webkit-scrollbar-thumb{background:var(--line-bright);border-radius:3px}
+  aside .brand{font-family:var(--mono);font-weight:600;font-size:15px;
+    color:var(--rust);margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  aside .brand .sq{width:10px;height:10px;background:var(--rust);border-radius:2px;
+    box-shadow:0 0 10px var(--rust)}
+  aside .sub{font-size:11.5px;color:var(--ink-faint);margin-bottom:22px;
+    font-family:var(--mono)}
+  aside a.home{display:block;font-family:var(--mono);font-size:11.5px;
+    color:var(--ink-dim);text-decoration:none;margin-bottom:20px;padding:6px 10px;
+    border:1px solid var(--line-bright);border-radius:5px;background:var(--panel);
+    transition:.15s;text-align:center}
+  aside a.home:hover{color:var(--ink);border-color:var(--rust)}
+  .toc-list{list-style:none;margin:0;padding:0;counter-reset:toc}
+  .toc-list li{margin:0}
+  .toc-list a{display:flex;gap:10px;align-items:baseline;
+    font-size:13px;color:var(--ink-dim);text-decoration:none;padding:6px 10px;
+    border-radius:6px;transition:.13s;line-height:1.35}
+  .toc-list a .tn{font-family:var(--mono);font-size:11px;color:var(--ink-faint);
+    flex-shrink:0;width:20px}
+  .toc-list a:hover{background:var(--panel);color:var(--ink)}
+  .toc-list a.active{background:var(--panel-2);color:var(--rust)}
+  .toc-list a.active .tn{color:var(--rust)}
+  .toc-group{font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-faint);margin:18px 0 6px 10px}
+
+  /* прогресс чтения */
+  .progress{position:fixed;top:0;left:0;height:3px;background:var(--rust);
+    z-index:100;width:0;box-shadow:0 0 10px var(--rust);transition:width .1s}
+
+  /* мобильное меню */
+  .menu-btn{display:none;position:fixed;top:14px;right:14px;z-index:60;
+    background:var(--panel);border:1px solid var(--line-bright);color:var(--ink);
+    font-family:var(--mono);font-size:13px;padding:9px 13px;border-radius:8px;
+    cursor:pointer}
+
+  /* ---------- контент ---------- */
+  main{padding:0 0 80px 40px;min-width:0}
+  header.hero{padding:70px 0 44px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--rust);margin-bottom:20px;
+    display:flex;align-items:center;gap:10px}
+  .kicker::before{content:"";width:8px;height:8px;background:var(--rust);
+    border-radius:50%;box-shadow:0 0 12px var(--rust);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{font-size:clamp(34px,5.5vw,58px);line-height:1;margin:0 0 20px;
+    font-weight:800;letter-spacing:-.02em}
+  h1 .rust{font-family:var(--mono);font-weight:600;color:var(--rust)}
+  .lede{font-size:clamp(16px,2.1vw,19px);color:var(--ink-dim);max-width:620px}
+  .meta{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px}
+  .tag{font-family:var(--mono);font-size:12px;color:var(--ink-dim);
+    border:1px solid var(--line-bright);padding:5px 11px;border-radius:4px;
+    background:var(--panel)}
+  .tag b{color:var(--ink)}
+
+  section{margin:64px 0;scroll-margin-top:24px}
+  .sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:10px}
+  .sec-num{font-family:var(--mono);font-size:14px;color:var(--rust);
+    border:1px solid var(--line-bright);padding:3px 9px;border-radius:4px;flex-shrink:0}
+  h2{font-size:clamp(23px,3.4vw,32px);margin:0;font-weight:750;letter-spacing:-.01em}
+  h3{font-size:19px;margin:36px 0 12px;font-weight:700;color:#fff}
+  h3 .mono{font-family:var(--mono);color:var(--rust);font-weight:600;font-size:16px}
+  .sec-sub{color:var(--ink-dim);margin:14px 0 28px;font-size:16px;max-width:680px}
+  p{margin:0 0 15px}
+  strong{color:#fff;font-weight:650}
+  em{color:var(--acc-3);font-style:normal}
+  code{font-family:var(--mono);font-size:.87em;background:var(--panel-2);
+    padding:2px 6px;border-radius:4px;color:var(--rust);border:1px solid var(--line)}
+  ul,ol{margin:0 0 15px;padding-left:22px}
+  li{margin-bottom:7px;color:var(--ink-dim)}
+  li strong{color:#fff}
+  a.inline{color:var(--acc-2);text-decoration:none;border-bottom:1px solid var(--line-bright)}
+  a.inline:hover{border-color:var(--acc-2)}
+
+  /* ---------- блок кода / песочница ---------- */
+  .code{background:#0a0d13;border:1px solid var(--line);border-radius:12px;
+    margin:18px 0;overflow:hidden}
+  .code .bar{display:flex;align-items:center;gap:7px;padding:10px 14px;
+    border-bottom:1px solid var(--line);background:var(--panel-2)}
+  .code .bar .dot{width:11px;height:11px;border-radius:50%}
+  .code .bar .fname{font-family:var(--mono);font-size:12px;color:var(--ink-faint);
+    margin-left:8px;flex:1}
+  .code .bar .btns{display:flex;gap:6px}
+  .code .bar button{font-family:var(--mono);font-size:11px;padding:4px 10px;
+    border-radius:5px;border:1px solid var(--line-bright);background:var(--bg);
+    color:var(--ink-dim);cursor:pointer;transition:.13s;white-space:nowrap}
+  .code .bar button:hover{color:var(--ink);border-color:var(--rust)}
+  .code .bar button.run{color:var(--rust);border-color:#1c4a52}
+  .code .bar button.run:hover{background:rgba(255,157,103,.12)}
+  .code .bar button:disabled{opacity:.5;cursor:wait}
+  .code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);
+    font-size:13.5px;line-height:1.65}
+  .code pre::-webkit-scrollbar{height:8px}
+  .code pre::-webkit-scrollbar-thumb{background:var(--line-bright);border-radius:4px}
+  .code textarea{width:100%;background:transparent;border:none;outline:none;
+    color:var(--ink);font-family:var(--mono);font-size:13.5px;line-height:1.65;
+    padding:16px 18px;resize:vertical;min-height:60px;display:block;
+    tab-size:4;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+  .code .out{border-top:1px solid var(--line);padding:12px 18px;
+    font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--ink-dim);
+    white-space:pre-wrap;max-height:280px;overflow:auto;display:none}
+  .code .out.show{display:block}
+  .code .out .ok{color:var(--acc)}
+  .code .out .err{color:var(--acc-4)}
+  .code .out .muted{color:var(--ink-faint)}
+  .kw{color:#ff7b9c}
+  .fn{color:var(--acc-2)}
+  .str{color:var(--acc)}
+  .cm{color:var(--ink-faint);font-style:italic}
+  .ty{color:var(--acc-3)}
+  .nm{color:#c9a4ff}
+
+  .note{font-size:14px;color:var(--ink-dim);margin:14px 0;
+    padding:10px 0 10px 16px;border-left:2px solid var(--line-bright)}
+  .note b{color:var(--ink)}
+
+  /* плитки */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));
+    gap:13px;margin:18px 0}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;transition:.2s}
+  .tile:hover{border-color:var(--line-bright);transform:translateY(-2px)}
+  .tile .ic{font-family:var(--mono);font-size:19px;color:var(--rust);margin-bottom:10px}
+  .tile h4{margin:0 0 7px;font-size:15.5px}
+  .tile p{margin:0;color:var(--ink-dim);font-size:13.5px}
+
+  /* callout */
+  .callout{display:grid;grid-template-columns:42px 1fr;gap:15px;
+    background:var(--panel);border:1px solid var(--line-bright);
+    border-radius:12px;padding:18px 20px;margin:24px 0}
+  .callout .ci{font-size:21px;text-align:center;color:var(--rust)}
+  .callout.warn{border-color:#3d3320;
+    background:linear-gradient(90deg,rgba(255,180,84,.05),var(--panel))}
+  .callout.warn .ci{color:var(--acc-3)}
+  .callout.tip{border-color:#234034;
+    background:linear-gradient(90deg,rgba(94,230,168,.05),var(--panel))}
+  .callout.tip .ci{color:var(--acc)}
+  .callout h4{margin:0 0 5px;font-size:15.5px}
+  .callout p{margin:0;color:var(--ink-dim);font-size:14.5px}
+  .callout p+p{margin-top:8px}
+
+  /* таблица */
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;
+    margin:18px 0;scrollbar-width:thin}
+  table{border-collapse:collapse;width:100%;min-width:440px;font-size:13.5px}
+  th,td{padding:11px 15px;text-align:left;border-bottom:1px solid var(--line)}
+  thead th{background:var(--panel-2);font-family:var(--mono);font-size:11px;
+    letter-spacing:.04em;text-transform:uppercase;color:var(--ink-dim);font-weight:500}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--panel)}
+  tbody td:first-child{color:var(--ink)}
+  td .mono,th .mono{font-family:var(--mono)}
+  td code{font-size:12.5px}
+
+  /* мини-задание */
+  .task{background:linear-gradient(120deg,rgba(255,157,103,.06),var(--panel));
+    border:1px solid #1c3a44;border-radius:12px;padding:18px 20px;margin:22px 0}
+  .task .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--rust);margin-bottom:8px;
+    display:flex;align-items:center;gap:7px}
+  .task p{margin:0;font-size:14.5px;color:var(--ink-dim)}
+  .task details{margin-top:10px}
+  .task summary{font-family:var(--mono);font-size:12.5px;color:var(--acc);
+    cursor:pointer;user-select:none}
+  .task summary:hover{color:#fff}
+
+  footer{border-top:1px solid var(--line);padding:36px 0 60px;margin-top:40px;
+    color:var(--ink-faint);font-size:13px}
+  footer .fwrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;
+    max-width:860px}
+
+  h2,h3,h4{text-wrap:balance}
+
+  /* ---------- адаптив ---------- */
+  @media(max-width:920px){
+    .layout{grid-template-columns:1fr;padding:0 18px}
+    aside{position:fixed;top:0;left:0;bottom:0;width:270px;background:var(--bg);
+      z-index:50;border-right:1px solid var(--line-bright);padding:24px 20px;
+      transform:translateX(-100%);transition:transform .25s;
+      box-shadow:20px 0 40px rgba(0,0,0,.4)}
+    aside.open{transform:translateX(0)}
+    main{padding:0 0 60px 0}
+    .menu-btn{display:block}
+  }
+
+  :root{color-scheme:dark;--ink-faint:#8d9bac}
+  .grid-bg,.progress{pointer-events:none}
+  .hero-action{display:inline-block;margin-top:12px;padding:8px 14px;border:1px solid var(--line-bright);
+    border-radius:6px;color:var(--rust);background:var(--panel);text-decoration:none;font:13px var(--mono)}
+  .hero-action:hover{border-color:var(--rust)}
+  a{color:var(--acc-2)}
+  .code .bar{flex-wrap:wrap}
+  .code .bar .btns{flex-wrap:wrap}
+  .code .bar button{min-height:32px}
+  .code .bar button.run{border-color:#86563d}
+  .code .bar a{align-self:center;font:11px var(--mono);color:var(--ink-dim)}
+  .code textarea{font-size:14px}
+  .code textarea:focus-visible{outline-offset:-3px}
+  .code .out{overflow-wrap:anywhere}
+  .code .out details{margin-top:8px}
+  .code .out pre{padding:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .code .state{font:12px var(--mono);color:var(--ink-dim);margin:0;padding:8px 14px;border-top:1px solid var(--line)}
+  .task summary{min-height:36px;display:list-item;padding:7px 0}
+  .task details p{margin:8px 0}
+  .task .code{margin-bottom:0}
+  [hidden]{display:none!important}
+  :focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+  @media(max-width:920px){aside{visibility:hidden;height:100dvh} aside.open{visibility:visible}
+    .menu-btn{min-height:44px} header.hero{padding-top:76px} }
+  @media(max-width:450px){.code .bar .dot{display:none}.code .bar .fname{flex-basis:100%;margin-left:0}
+    .code .bar button{min-height:40px}.code textarea{font-size:16px}.sec-head{gap:10px} }
+  @media(prefers-reduced-motion:reduce){*,*::before{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<button type="button" class="menu-btn" id="menu" aria-expanded="false" aria-controls="aside">☰ Разделы</button>
+<div class="layout">
+<aside id="aside">
+  <div class="brand"><span class="sq" aria-hidden="true"></span>Rust с нуля</div>
+  <a class="home" href="https://fgeeha.github.io/study/">← Учебные материалы</a>
+  <nav aria-label="Оглавление"><div class="toc-group">Старт</div><ul class="toc-list"><li><a href="#intro"><span class="tn">00</span>Что такое Rust</a></li><li><a href="#install"><span class="tn">01</span>Установка и Cargo</a></li><li><a href="#hello"><span class="tn">02</span>Первая программа</a></li></ul><div class="toc-group">Основы</div><ul class="toc-list"><li><a href="#vars"><span class="tn">03</span>Переменные и типы</a></li><li><a href="#operators"><span class="tn">04</span>Операторы</a></li><li><a href="#conditions"><span class="tn">05</span>Условия и match</a></li><li><a href="#loops"><span class="tn">06</span>Циклы</a></li><li><a href="#functions"><span class="tn">07</span>Функции</a></li></ul><div class="toc-group">Данные</div><ul class="toc-list"><li><a href="#ownership"><span class="tn">08</span>Владение и перемещение</a></li><li><a href="#borrowing"><span class="tn">09</span>Ссылки и заимствование</a></li><li><a href="#collections"><span class="tn">10</span>Строки и коллекции</a></li><li><a href="#structs"><span class="tn">11</span>Структуры, enum и методы</a></li><li><a href="#errors"><span class="tn">12</span>Option, Result и ошибки</a></li></ul><div class="toc-group">Практика</div><ul class="toc-list"><li><a href="#traits"><span class="tn">13</span>Traits и обобщения</a></li><li><a href="#lifetimes"><span class="tn">14</span>Времена жизни</a></li><li><a href="#iterators"><span class="tn">15</span>Итераторы и замыкания</a></li><li><a href="#threads"><span class="tn">16</span>Потоки и каналы</a></li><li><a href="#modules"><span class="tn">17</span>Crates, модули и тесты</a></li></ul><div class="toc-group">Проект</div><ul class="toc-list"><li><a href="#project"><span class="tn">18</span>Анализатор логов</a></li><li><a href="#next"><span class="tn">19</span>Куда двигаться дальше</a></li></ul></nav>
+</aside>
+<main id="top"><div class="wrap">
+<header class="hero">
+  <div class="kicker">Учебник с песочницей</div>
+  <h1><span class="rust">Rust</span> с нуля<br>до первого проекта</h1>
+  <p class="lede">От первой программы до консольной утилиты. Разберись с владением и ссылками, меняй примеры и проверяй их настоящим компилятором.</p>
+  <a class="hero-action" href="#install">Начать с установки ↓</a>
+  <a class="hero-action" href="#hello">Попробовать код ↓</a>
+</header>
+<section id="intro"><div class="sec-head"><span class="sec-num" aria-hidden="true">00</span><h2>Что такое Rust и где он нужен</h2></div><p>Rust компилируется в машинный код. Компилятор проверяет типы, владение и корректность ссылок. В safe Rust эти правила защищают от ряда ошибок работы с памятью, например обращения через ссылку к уже освобождённому значению.</p><div class="tiles"><div class="tile"><h4>Утилиты и CLI</h4><p>Обработка файлов, логов и аргументов командной строки.</p></div><div class="tile"><h4>Системный код</h4><p>Компоненты, которым важен контроль памяти и накладных расходов.</p></div><div class="tile"><h4>Сетевые сервисы</h4><p>Серверы и сетевые инструменты, где важны предсказуемость и производительность.</p></div></div><p>Тебе будет проще начать с обычных функций и структур, затем разобраться, кто владеет данными и как безопасно передавать ссылки. В конце соберём консольный анализатор логов.</p></section>
+<section id="install"><div class="sec-head"><span class="sec-num" aria-hidden="true">01</span><h2>Установка и первый запуск</h2></div><p>Установи Rust через <a href="https://rustup.rs/">rustup</a>. На Windows следуй указаниям установщика по настройке инструментов сборки. На Linux и macOS создай проект командами ниже после установки. Если текущий терминал ещё не видит Cargo, открой новый.</p><div class="code" id="example-1" data-mode="shell"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">терминал</span><span class="btns" hidden><button type="button" class="copy">Копировать</button></span></div><pre>rustc --version
+cargo --version
+cargo new rust-start --edition 2024
+cd rust-start
+cargo run
+</pre><div class="out" role="status"></div></div><div class="table-scroll" tabindex="0"><table><thead><tr><th scope="col">Команда</th><th scope="col">Что делает</th></tr></thead><tbody><tr><td><code>cargo check</code></td><td>Проверяет проект без сборки итогового исполняемого файла.</td></tr><tr><td><code>cargo run</code></td><td>Собирает и запускает приложение.</td></tr><tr><td><code>cargo test</code></td><td>Запускает тесты.</td></tr><tr><td><code>cargo fmt</code></td><td>Форматирует код при установленном rustfmt.</td></tr><tr><td><code>cargo build --release</code></td><td>Собирает приложение с настройками профиля release.</td></tr></tbody></table></div><div class="callout tip"><span class="ci" aria-hidden="true">→</span><div><h4>Как работает песочница</h4><p>Кнопка «Запустить» отправляет текущий код официальному Rust Playground и показывает результат. Для неё нужен интернет. Примеры, задания и решения можно читать офлайн. Для конфиденциального кода используй локальный Cargo.</p></div></div></section>
+<section id="hello"><div class="sec-head"><span class="sec-num" aria-hidden="true">02</span><h2>Первая программа</h2></div><p><code>fn main()</code> задаёт точку входа. <code>println!</code> — макрос, который печатает строку и добавляет перенос. В исходнике проекта Cargo точка входа находится в <code>src/main.rs</code>.</p><div class="code" id="example-2" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let name = &quot;Rust&quot;;
+    println!(&quot;Привет, {name}!&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: Привет, Rust!</p></div><div class="task"><div class="lbl">Практика</div><p>Поменяй имя и добавь вторую строку вывода.</p><details><summary>Подсказка</summary><p>Вызови <code>println!</code> дважды.</p></details><details><summary>Решение</summary><div class="code" id="example-3" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let name = &quot;Никита&quot;;
+    println!(&quot;Привет, {name}!&quot;);
+    println!(&quot;Начинаю учить Rust.&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: Две строки приветствия.</p></div></details></div></section>
+<section id="vars"><div class="sec-head"><span class="sec-num" aria-hidden="true">03</span><h2>Переменные и типы</h2></div><p>Привязка через <code>let</code> по умолчанию неизменяема. <code>let mut</code> разрешает повторное присваивание. Повторный <code>let</code> с тем же именем создаёт новую привязку и может менять тип. Это называется shadowing.</p><div class="table-scroll" tabindex="0"><table><thead><tr><th scope="col">Тип</th><th scope="col">Пример</th><th scope="col">Назначение</th></tr></thead><tbody><tr><td><code>i32</code> / <code>u32</code></td><td><code>-5</code> / <code>8</code></td><td>Целые со знаком и без знака.</td></tr><tr><td><code>f64</code></td><td><code>2.5</code></td><td>Число с плавающей точкой.</td></tr><tr><td><code>bool</code></td><td><code>true</code></td><td>Логическое значение.</td></tr><tr><td><code>char</code></td><td><code>'Я'</code></td><td>Скалярное значение Unicode.</td></tr><tr><td><code>(i32, bool)</code></td><td><code>(3, true)</code></td><td>Кортеж из двух значений.</td></tr></tbody></table></div><div class="code" id="example-4" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let mut retries: u32 = 1;
+    retries += 1;
+    let label = &quot;  ok  &quot;;
+    let label = label.trim();
+    let (count, ready) = (retries, true);
+    println!(&quot;{label}: {count}, ready={ready}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: ok: 2, ready=true</p></div><p>В Rust двоеточие задаёт тип переменной. Во многих случаях компилятор определяет тип из значения и его использования.</p></section>
+<section id="operators"><div class="sec-head"><span class="sec-num" aria-hidden="true">04</span><h2>Операторы и преобразования</h2></div><p>Деление двух целых отбрасывает дробную часть. Для вычисления с дробью преобразуй числа во float. <code>%</code> даёт остаток от деления, <code>&amp;&amp;</code> проверяет оба условия с коротким замыканием.</p><div class="code" id="example-5" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let total: i32 = 7;
+    let count: i32 = 2;
+    println!(&quot;{}&quot;, total / count);
+    println!(&quot;{}&quot;, f64::from(total) / f64::from(count));
+    println!(&quot;{}&quot;, count &gt; 0 &amp;&amp; total % count == 0);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: 3, затем 3.5 и false.</p></div><div class="callout tip"><span class="ci" aria-hidden="true">→</span><div><h4>Проверяемое сужение типа</h4><p>Для преобразования, которое может выйти за диапазон, используй <code>u8::try_from(value)</code>. Например, число 300 даст ошибку.</p></div></div></section>
+<section id="conditions"><div class="sec-head"><span class="sec-num" aria-hidden="true">05</span><h2>Условия и сопоставление с образцом</h2></div><p><code>if</code> требует условие типа <code>bool</code>. У <code>if</code> и <code>match</code> может быть результат. В этом случае все ветки должны давать совместимый тип. <code>match</code> покрывает все варианты, а <code>_</code> подходит под оставшиеся случаи.</p><div class="code" id="example-6" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let status = 503;
+    let retry = if status &gt;= 500 { &quot;повторить&quot; } else { &quot;готово&quot; };
+    let meaning = match status {
+        200 =&gt; &quot;успех&quot;,
+        400..=499 =&gt; &quot;ошибка запроса&quot;,
+        500..=599 =&gt; &quot;ошибка сервера&quot;,
+        _ =&gt; &quot;другой код&quot;,
+    };
+    println!(&quot;{meaning}, {retry}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: ошибка сервера, повторить</p></div></section>
+<section id="loops"><div class="sec-head"><span class="sec-num" aria-hidden="true">06</span><h2>Циклы и диапазоны</h2></div><p><code>for</code> перебирает элементы. Диапазон <code>1..5</code> включает числа от 1 до 4, <code>1..=5</code> включает и 5. <code>while</code> проверяет условие перед повтором, а из <code>loop</code> можно выйти через <code>break</code> с результатом.</p><div class="code" id="example-7" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let mut sum = 0;
+    for number in 1..=5 {
+        sum += number;
+    }
+    let mut attempts = 0;
+    let answer = loop {
+        attempts += 1;
+        if attempts == 3 {
+            break attempts;
+        }
+    };
+    println!(&quot;{sum} / {answer}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: 15 / 3</p></div><div class="task"><div class="lbl">Практика</div><p>Сложи чётные числа от 1 до 10 включительно.</p><details><summary>Подсказка</summary><p>Проверяй <code>number % 2 == 0</code> внутри цикла.</p></details><details><summary>Решение</summary><div class="code" id="example-8" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let mut sum = 0;
+    for number in 1..=10 {
+        if number % 2 == 0 {
+            sum += number;
+        }
+    }
+    println!(&quot;{sum}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: 30</p></div></details></div></section>
+<section id="functions"><div class="sec-head"><span class="sec-num" aria-hidden="true">07</span><h2>Функции и возвращаемые значения</h2></div><p>Тип результата пишется после <code>-&gt;</code>. Последнее выражение в блоке возвращает значение без <code>return</code>. Если поставить после него точку с запятой, блок без другого результата вернёт <code>()</code>.</p><div class="code" id="example-9" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn clamp_to_zero(value: i32) -&gt; i32 {
+    if value &lt; 0 {
+        return 0;
+    }
+    value
+}
+
+fn main() {
+    println!(&quot;{}&quot;, clamp_to_zero(-12));
+    println!(&quot;{}&quot;, clamp_to_zero(7));
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: 0 и 7 на отдельных строках.</p></div></section>
+<section id="ownership"><div class="sec-head"><span class="sec-num" aria-hidden="true">08</span><h2>Владение, move, Copy и Clone</h2></div><p>В обычных примерах у значения есть владелец. Когда владелец выходит из области видимости, Rust освобождает ресурсы значения. При присваивании <code>String</code> владение переходит к новой переменной, и прежняя привязка становится недоступной. С целыми числами действует <code>Copy</code>, поэтому обе привязки остаются доступны.</p><div class="code" id="example-10" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs · ошибка E0382</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let first = String::from(&quot;отчёт&quot;);
+    let second = first;
+    println!(&quot;{second}&quot;);
+    println!(&quot;{first}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: Ошибка E0382: использование перемещённого значения.</p></div><div class="code" id="example-11" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let first = String::from(&quot;отчёт&quot;);
+    let second = first.clone();
+    println!(&quot;{first} / {second}&quot;);
+
+    let x = 7;
+    let y = x;
+    println!(&quot;{x} / {y}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: отчёт / отчёт, затем 7 / 7.</p></div><div class="callout tip"><span class="ci" aria-hidden="true">→</span><div><h4>Когда копировать данные</h4><p><code>clone()</code> создаёт отдельную копию буфера <code>String</code>. Если функции нужно лишь прочитать строку, передай ссылку и оставь значение у владельца.</p></div></div></section>
+<section id="borrowing"><div class="sec-head"><span class="sec-num" aria-hidden="true">09</span><h2>Заимствование, &T и &mut T</h2></div><p><code>&amp;T</code> даёт общий доступ, <code>&amp;mut T</code> — исключительный доступ, через который можно менять значение. Для одного значения общие ссылки могут использоваться одновременно, а во время активного изменяемого заимствования нельзя использовать другие ссылки на те же данные.</p><div class="code" id="example-12" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn append_mark(text: &amp;mut String) {
+    text.push(&#x27;!&#x27;);
+}
+
+fn main() {
+    let mut word = String::from(&quot;Rust&quot;);
+    let view = &amp;word;
+    println!(&quot;{view}&quot;);
+    append_mark(&amp;mut word);
+    println!(&quot;{word}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: Rust, затем Rust!.</p></div><div class="task"><div class="lbl">Практика</div><p>Перенеси <code>println!("{view}")</code> после <code>append_mark</code>. Почему появится E0502?</p><details><summary>Подсказка</summary><p>Компилятор видит, где ссылка используется в последний раз.</p></details><details><summary>Решение</summary><p>Общее заимствование через <code>view</code> окажется активным в момент изменения. Чтобы увидеть обновлённый текст, создай <code>view</code> после вызова <code>append_mark</code>.</p></details></div></section>
+<section id="collections"><div class="sec-head"><span class="sec-num" aria-hidden="true">10</span><h2>String, &str, Vec и HashMap</h2></div><div class="table-scroll" tabindex="0"><table><thead><tr><th scope="col">Тип</th><th scope="col">Как использовать</th></tr></thead><tbody><tr><td><code>String</code></td><td>Владеющая и расширяемая строка UTF-8.</td></tr><tr><td><code>&amp;str</code></td><td>Ссылка на строковый срез UTF-8. Удобный тип для функций чтения текста.</td></tr><tr><td><code>[T; N]</code> и <code>&amp;[T]</code></td><td>Массив фиксированной длины и заимствованный срез.</td></tr><tr><td><code>Vec&lt;T&gt;</code></td><td>Динамический массив. Метод <code>get</code> возвращает <code>Option</code>.</td></tr><tr><td><code>HashMap&lt;K, V&gt;</code></td><td>Карта ключей и значений. Порядок обхода не гарантирован.</td></tr></tbody></table></div><div class="code" id="example-13" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>use std::collections::HashMap;
+
+fn main() {
+    let words: Vec&lt;&amp;str&gt; = &quot;rust go rust&quot;.split_whitespace().collect();
+    let mut counts = HashMap::new();
+    for word in &amp;words {
+        *counts.entry(*word).or_insert(0_u32) += 1;
+    }
+    println!(&quot;{:?}&quot;, words.get(1));
+    println!(&quot;rust: {}&quot;, counts[&quot;rust&quot;]);
+    println!(&quot;{}&quot;, &quot;ж&quot;.len());
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: Some(&quot;go&quot;), затем rust: 2 и 2.</p></div><div class="callout tip"><span class="ci" aria-hidden="true">→</span><div><h4>Строки и Unicode</h4><p><code>len()</code> возвращает число байтов. <code>chars()</code> перебирает скалярные значения Unicode. Пользовательский символ может состоять из нескольких таких значений. Индексация строки через <code>text[0]</code> запрещена.</p></div></div></section>
+<section id="structs"><div class="sec-head"><span class="sec-num" aria-hidden="true">11</span><h2>Структуры, перечисления и методы</h2></div><p><code>struct</code> группирует поля, <code>enum</code> описывает варианты данных. Вариант может содержать значения. В <code>impl</code> объявляют методы. <code>&amp;self</code> даёт методу доступ к экземпляру по ссылке.</p><div class="code" id="example-14" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>struct Job {
+    name: String,
+    state: State,
+}
+
+enum State {
+    Done,
+    Failed(u16),
+}
+
+impl Job {
+    fn describe(&amp;self) -&gt; String {
+        match &amp;self.state {
+            State::Done =&gt; format!(&quot;{}: готово&quot;, self.name),
+            State::Failed(code) =&gt; format!(&quot;{}: ошибка {code}&quot;, self.name),
+        }
+    }
+}
+
+fn main() {
+    let jobs = [
+        Job { name: String::from(&quot;import&quot;), state: State::Done },
+        Job { name: String::from(&quot;export&quot;), state: State::Failed(503) },
+    ];
+    for job in &amp;jobs {
+        println!(&quot;{}&quot;, job.describe());
+    }
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: import: готово, затем export: ошибка 503.</p></div></section>
+<section id="errors"><div class="sec-head"><span class="sec-num" aria-hidden="true">12</span><h2>Option, Result и оператор ?</h2></div><p><code>Option&lt;T&gt;</code> выражает наличие значения через <code>Some(T)</code> или его отсутствие через <code>None</code>. <code>Result&lt;T, E&gt;</code> выражает успех <code>Ok(T)</code> и ошибку <code>Err(E)</code>. Оператор <code>?</code> извлекает успешное значение из <code>Result</code> или досрочно возвращает подходящую ошибку из текущей функции.</p><div class="code" id="example-15" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>use std::num::ParseIntError;
+
+fn parse_port(value: &amp;str) -&gt; Result&lt;u16, ParseIntError&gt; {
+    let port = value.trim().parse::&lt;u16&gt;()?;
+    Ok(port)
+}
+
+fn main() {
+    for input in [&quot;8080&quot;, &quot;oops&quot;, &quot;70000&quot;] {
+        match parse_port(input) {
+            Ok(port) =&gt; println!(&quot;port={port}&quot;),
+            Err(error) =&gt; println!(&quot;{input}: {error}&quot;),
+        }
+    }
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: 8080 принимается, два других значения дают ошибки.</p></div><div class="task"><div class="lbl">Практика</div><p>Напиши <code>first_word</code>, которая возвращает первое слово или <code>None</code>.</p><details><summary>Подсказка</summary><p>У итератора из <code>split_whitespace()</code> есть метод <code>next()</code>.</p></details><details><summary>Решение</summary><div class="code" id="example-16" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn first_word(text: &amp;str) -&gt; Option&lt;&amp;str&gt; {
+    text.split_whitespace().next()
+}
+
+fn main() {
+    println!(&quot;{:?}&quot;, first_word(&quot; Rust Go&quot;));
+    println!(&quot;{:?}&quot;, first_word(&quot;  &quot;));
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: Some(&quot;Rust&quot;), затем None.</p></div></details></div></section>
+<section id="traits"><div class="sec-head"><span class="sec-num" aria-hidden="true">13</span><h2>Traits и обобщения</h2></div><p><code>trait</code> описывает общий набор методов. Ограничение <code>T: Describe</code> означает, что функция принимает значение типа с реализацией <code>Describe</code>. Компилятор проверит доступность методов при сборке.</p><div class="code" id="example-17" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>trait Describe {
+    fn describe(&amp;self) -&gt; String;
+}
+
+struct Port(u16);
+
+impl Describe for Port {
+    fn describe(&amp;self) -&gt; String {
+        format!(&quot;Порт {}&quot;, self.0)
+    }
+}
+
+fn show&lt;T: Describe&gt;(value: &amp;T) {
+    println!(&quot;{}&quot;, value.describe());
+}
+
+fn main() {
+    show(&amp;Port(8080));
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: Порт 8080</p></div></section>
+<section id="lifetimes"><div class="sec-head"><span class="sec-num" aria-hidden="true">14</span><h2>Времена жизни ссылок</h2></div><p>Время жизни описывает, как долго ссылка может использоваться. Аннотация <code>'a</code> связывает входные ссылки и результат и проверяется компилятором. В функции ниже результат можно использовать только там, где допустимы обе переданные ссылки.</p><div class="code" id="example-18" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn shorter&lt;&#x27;a&gt;(left: &amp;&#x27;a str, right: &amp;&#x27;a str) -&gt; &amp;&#x27;a str {
+    if left.len() &lt;= right.len() { left } else { right }
+}
+
+fn main() {
+    let left = String::from(&quot;rust&quot;);
+    let right = String::from(&quot;cargo&quot;);
+    println!(&quot;{}&quot;, shorter(&amp;left, &amp;right));
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: rust</p></div><div class="callout tip"><span class="ci" aria-hidden="true">→</span><div><h4>Когда аннотация появляется</h4><p>У <code>fn first_word(text: &amp;str) -&gt; &amp;str</code> связь с единственным входом компилятор выводит сам. Если результат может ссылаться на один из нескольких входов, связь часто приходится указать.</p></div></div></section>
+<section id="iterators"><div class="sec-head"><span class="sec-num" aria-hidden="true">15</span><h2>Итераторы и замыкания</h2></div><p><code>iter()</code> даёт ссылки на элементы, <code>iter_mut()</code> — изменяемые ссылки. Для <code>Vec&lt;T&gt;</code> вызов <code>into_iter()</code> над самим вектором передаёт владение его элементами итератору. <code>map</code> и <code>filter</code> ленивы, а <code>sum</code> или <code>collect</code> запускают обход.</p><div class="code" id="example-19" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>fn main() {
+    let values = vec![1, 2, 3, 4, 5];
+    let even_squares: Vec&lt;i32&gt; = values
+        .iter()
+        .copied()
+        .filter(|&amp;value| value % 2 == 0)
+        .map(|value| value * value)
+        .collect();
+    println!(&quot;{even_squares:?}&quot;);
+    println!(&quot;исходных чисел: {}&quot;, values.len());
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: [4, 16], затем исходных чисел: 5.</p></div><div class="task"><div class="lbl">Практика</div><p>Получить сумму квадратов чётных чисел вместо вектора.</p><details><summary>Подсказка</summary><p>Укажи результат типа <code>i32</code> и замени <code>collect()</code> на <code>sum()</code>.</p></details><details><summary>Решение</summary><p>Меняются две строки примера: <code>let even_squares: i32 = values</code> и <code>.sum();</code>. Результат — 20.</p></details></div></section>
+<section id="threads"><div class="sec-head"><span class="sec-num" aria-hidden="true">16</span><h2>Потоки и каналы</h2></div><p><code>std::thread::spawn</code> запускает поток ОС. <code>move</code> переносит захваченные значения в замыкание. Через <code>mpsc::channel</code> можно передавать сообщения между потоками, а <code>join</code> ждёт завершения потока.</p><div class="code" id="example-20" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>use std::{sync::mpsc, thread};
+
+fn main() {
+    let (sender, receiver) = mpsc::channel();
+    let handle = thread::spawn(move || {
+        let total: i32 = (1..=4).sum();
+        sender.send(total).expect(&quot;получатель закрыт&quot;);
+    });
+    let message = receiver.recv().expect(&quot;отправитель закрыт&quot;);
+    handle.join().expect(&quot;поток завершился с паникой&quot;);
+    println!(&quot;{message}&quot;);
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: 10</p></div><p>Если сразу сделать <code>join</code> после каждого <code>spawn</code> в цикле, обработка пойдёт по очереди. Для параллельной работы сначала запускают задачи, затем собирают результаты.</p></section>
+<section id="modules"><div class="sec-head"><span class="sec-num" aria-hidden="true">17</span><h2>Crates, модули и тестирование</h2></div><p>Cargo-пакет описывается в <code>Cargo.toml</code> и может содержать библиотечный crate в <code>src/lib.rs</code> и исполняемые crates. <code>mod</code> объявляет модуль, <code>use</code> вводит имя в текущую область, <code>pub</code> открывает доступ по правилам видимости.</p><div class="code" id="example-21" data-mode="test"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">lib.rs · cargo test</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Тесты</button></span></div><pre>mod time {
+    pub fn seconds(minutes: u32) -&gt; u64 {
+        u64::from(minutes) * 60
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::time::seconds;
+
+    #[test]
+    fn converts_minutes() {
+        assert_eq!(seconds(2), 120);
+    }
+
+    #[test]
+    fn zero_stays_zero() {
+        assert_eq!(seconds(0), 0);
+    }
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: 2 теста пройдут.</p></div><p>В большом проекте модуль можно вынести в отдельный файл. Зависимости описывают в <code>[dependencies]</code>. Чтобы добавить зависимость в проект, используют <code>cargo add имя</code>.</p></section>
+<section id="project"><div class="sec-head"><span class="sec-num" aria-hidden="true">18</span><h2>Мини-проект — анализатор логов</h2></div><p>Собери утилиту, которая считает записи <code>INFO</code>, <code>WARN</code>, <code>ERROR</code> и строки неизвестного формата. Без аргументов программа анализирует встроенный пример. С путём к файлу читает его в UTF-8. Пустые строки пропускаются.</p><div class="code" id="example-22" data-mode="run"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">src/main.rs</span><span class="btns" hidden><button type="button" class="copy">Копировать</button><button type="button" class="edit">Изменить</button><button type="button" class="reset" hidden>Сбросить</button><button type="button" class="run">▶ Запустить</button></span></div><pre>use std::{env, fs, io, process::ExitCode};
+
+const SAMPLE: &amp;str = &quot;INFO start\nWARN slow\nERROR timeout\nINFO retry\ninvalid&quot;;
+
+#[derive(Default, Debug, PartialEq, Eq)]
+struct Stats {
+    info: usize,
+    warn: usize,
+    error: usize,
+    other: usize,
+}
+
+fn analyze(text: &amp;str) -&gt; Stats {
+    let mut stats = Stats::default();
+    for line in text.lines() {
+        match line.split_whitespace().next() {
+            Some(&quot;INFO&quot;) =&gt; stats.info += 1,
+            Some(&quot;WARN&quot;) =&gt; stats.warn += 1,
+            Some(&quot;ERROR&quot;) =&gt; stats.error += 1,
+            Some(_) =&gt; stats.other += 1,
+            None =&gt; {}
+        }
+    }
+    stats
+}
+
+fn run() -&gt; io::Result&lt;()&gt; {
+    let mut args = env::args_os().skip(1);
+    let path = args.next();
+    if args.next().is_some() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput,
+            &quot;ожидается один путь к файлу&quot;));
+    }
+    let stats = match path {
+        Some(path) =&gt; analyze(&amp;fs::read_to_string(path)?),
+        None =&gt; analyze(SAMPLE),
+    };
+
+    println!(&quot;INFO={} WARN={} ERROR={} OTHER={}&quot;,
+        stats.info, stats.warn, stats.error, stats.other);
+    Ok(())
+}
+
+fn main() -&gt; ExitCode {
+    match run() {
+        Ok(()) =&gt; ExitCode::SUCCESS,
+        Err(error) =&gt; {
+            eprintln!(&quot;Не удалось обработать журнал: {error}&quot;);
+            ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_levels_and_skips_blank_lines() {
+        assert_eq!(
+            analyze(&quot;INFO start\r\n \nERROR failure\nUNKNOWN note&quot;),
+            Stats { info: 1, warn: 0, error: 1, other: 1 }
+        );
+    }
+}
+</pre><div class="out" role="status"></div><p class="state">Ожидается: INFO=2 WARN=1 ERROR=1 OTHER=1</p></div><div class="code" id="example-23" data-mode="shell"><div class="bar"><span class="dot" style="background:#ff6b6b" aria-hidden="true"></span><span class="dot" style="background:#ffb454" aria-hidden="true"></span><span class="dot" style="background:#5ee6a8" aria-hidden="true"></span><span class="fname">терминал</span><span class="btns" hidden><button type="button" class="copy">Копировать</button></span></div><pre>cargo new log-summary --edition 2024
+cd log-summary
+# Вставь пример выше в src/main.rs, затем выполни команды:
+printf &#x27;INFO started\nWARN slow\nERROR timeout\n&#x27; &gt; sample.log
+cargo run -- sample.log
+cargo test
+</pre><div class="out" role="status"></div></div><div class="task"><div class="lbl">Практика</div><p>Добавь отдельный счётчик <code>DEBUG</code> и обнови тест.</p><details><summary>Подсказка</summary><p>Правки нужны в <code>Stats</code>, <code>analyze</code>, строке вывода и ожидаемом значении теста.</p></details><details><summary>Решение</summary><p>Добавь поле <code>debug: usize</code> и ветку <code>Some("DEBUG") =&gt; stats.debug += 1</code>. В строку вывода добавь <code>DEBUG={}</code> с аргументом <code>stats.debug</code>. Передай тесту строку <code>DEBUG cache</code> и укажи <code>debug: 1</code> в ожидаемом <code>Stats</code>.</p></details></div></section>
+<section id="next"><div class="sec-head"><span class="sec-num" aria-hidden="true">19</span><h2>Куда двигаться дальше</h2></div><p>После проекта попробуй обработать большой журнал построчно через <code>BufRead::lines</code>. Затем переходи к аргументам через <code>clap</code>, сериализации через <code>serde</code> и асинхронным приложениям с Tokio.</p><ul><li><a href="https://doc.rust-lang.org/book/">The Rust Programming Language</a> — основной учебник.</li><li><a href="https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html">Глава о владении и ссылках</a>.</li><li><a href="https://rustlings.rust-lang.org/">Rustlings</a> — упражнения на исправление программ.</li><li><a href="https://doc.rust-lang.org/std/">Документация стандартной библиотеки</a>.</li><li><a href="https://doc.rust-lang.org/cargo/">The Cargo Book</a>.</li><li><a href="https://play.rust-lang.org/">Rust Playground</a>.</li></ul></section>
+<footer><div class="fwrap"><span>Rust с нуля</span><a href="#top">В начало ↑</a><a href="https://fgeeha.github.io/study/start-on-go.html">Курс Go с нуля ↗</a></div></footer>
+</div></main></div>
+<script>"use strict";
+
+const menu = document.getElementById("menu");
+const sidebar = document.getElementById("aside");
+const progress = document.getElementById("progress");
+const links = [...sidebar.querySelectorAll('a[href^="#"]')];
+const chapters = links.map(link => document.querySelector(link.hash));
+
+function setMenu(open) {
+    menu.setAttribute("aria-expanded", String(open));
+    sidebar.classList.toggle("open", open);
+}
+
+menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") === "false"));
+links.forEach(link => link.addEventListener("click", () => {
+    if (menu.getAttribute("aria-expanded") === "true") {
+        setMenu(false);
+        const heading = document.querySelector(link.hash).querySelector("h2");
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+    }
+}));
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+        setMenu(false);
+        menu.focus();
+    }
+});
+
+let previousChapter = -1;
+let scheduled = false;
+function updateReading() {
+    scheduled = false;
+    const distance = document.documentElement.scrollHeight - window.innerHeight;
+    const fraction = distance > 0 ? Math.max(0, Math.min(1, window.scrollY / distance)) : 0;
+    progress.style.width = (100 * fraction) + "%";
+    let active = -1;
+    for (let index = 0; index < chapters.length; index++) {
+        if (chapters[index].getBoundingClientRect().top > 100) break;
+        active = index;
+    }
+    if (fraction >= 0.999) active = chapters.length - 1;
+    if (active === previousChapter) return;
+    if (previousChapter >= 0) {
+        links[previousChapter].classList.remove("active");
+        links[previousChapter].removeAttribute("aria-current");
+    }
+    if (active >= 0) {
+        const link = links[active];
+        link.classList.add("active");
+        link.setAttribute("aria-current", "location");
+        if (sidebar.offsetWidth && getComputedStyle(sidebar).visibility === "visible") {
+            const bounds = sidebar.getBoundingClientRect();
+            const item = link.getBoundingClientRect();
+            if (item.top < bounds.top || item.bottom > bounds.bottom) {
+                sidebar.scrollTop += item.top - bounds.top - 28;
+            }
+        }
+    }
+    previousChapter = active;
+}
+function scheduleReading() {
+    if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(updateReading);
+    }
+}
+window.addEventListener("scroll", scheduleReading, {passive:true});
+window.addEventListener("resize", scheduleReading);
+updateReading();
+
+const playground = "https://play.rust-lang.org";
+function result(out, message, tone) {
+    const node = document.createElement("span");
+    node.className = tone;
+    node.textContent = message;
+    out.replaceChildren(node);
+    out.classList.add("show");
+}
+function details(out, title, text) {
+    const disclosure = document.createElement("details");
+    const summary = document.createElement("summary");
+    const pre = document.createElement("pre");
+    summary.textContent = title;
+    pre.textContent = text;
+    disclosure.append(summary, pre);
+    out.append(disclosure);
+}
+async function copySource(text) {
+    if (navigator.clipboard?.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {}
+    }
+    const field = document.createElement("textarea");
+    const active = document.activeElement;
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = "position:fixed;left:0;top:0;opacity:0";
+    document.body.append(field);
+    field.select();
+    try {
+        return document.execCommand("copy");
+    } catch {
+        return false;
+    } finally {
+        field.remove();
+        active?.focus({preventScroll:true});
+    }
+}
+async function execute(source, tests, out) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 35000);
+    try {
+        const response = await fetch(playground + "/execute", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            signal:controller.signal,
+            body:JSON.stringify({
+                channel:"stable", mode:"debug", edition:"2024",
+                crateType:tests ? "lib" : "bin", tests, code:source, backtrace:false
+            })
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        if (typeof data.success !== "boolean") throw new Error("Неожиданный ответ");
+        if (data.success) {
+            result(out, data.stdout || "Готово. Программа не вывела текст.", "ok");
+            if (data.stderr) details(out, "Журнал компилятора / stderr", data.stderr);
+        } else {
+            const output = [data.stdout, data.stderr].filter(Boolean).join("\n");
+            result(out, output || data.exitDetail || "Выполнение завершилось с ошибкой.", "err");
+        }
+    } catch (error) {
+        const help = error.name === "AbortError" ? "Playground не ответил вовремя." : "Не удалось связаться с Rust Playground.";
+        result(out, help + " Скопируй код, открой Playground и вставь его в редактор. Для локального запуска используй Cargo. ", "err");
+        const link = document.createElement("a");
+        link.href = playground + "/";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Открыть Rust Playground ↗";
+        out.append(link);
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+for (const block of document.querySelectorAll(".code")) {
+    const pre = block.querySelector("pre");
+    const original = pre.textContent;
+    const copy = block.querySelector(".copy");
+    const out = block.querySelector(".out");
+    block.querySelector(".btns").hidden = false;
+    let editor;
+    let copyTimer;
+    copy.addEventListener("click", async () => {
+        copy.textContent = await copySource(editor?.value ?? original) ? "Скопировано" : "Выдели код для копирования";
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { copy.textContent = "Копировать"; }, 1900);
+    });
+    const run = block.querySelector(".run");
+    if (!run) continue;
+    const edit = block.querySelector(".edit");
+    const reset = block.querySelector(".reset");
+    function clearResult() {
+        out.classList.remove("show");
+        out.replaceChildren();
+    }
+    edit.addEventListener("click", () => {
+        editor = document.createElement("textarea");
+        editor.value = original;
+        editor.rows = Math.min(22, Math.max(5, original.split("\n").length));
+        editor.wrap = "off";
+        editor.spellcheck = false;
+        editor.autocapitalize = "off";
+        editor.setAttribute("autocorrect", "off");
+        editor.setAttribute("aria-label", "Код Rust для примера «" + block.closest("section").querySelector("h2").textContent + "»");
+        editor.addEventListener("input", clearResult);
+        pre.replaceWith(editor);
+        edit.hidden = true;
+        reset.hidden = false;
+        clearResult();
+        editor.focus();
+    });
+    reset.addEventListener("click", () => {
+        editor.replaceWith(pre);
+        editor = undefined;
+        edit.hidden = false;
+        reset.hidden = true;
+        clearResult();
+        edit.focus();
+    });
+    run.addEventListener("click", async () => {
+        const source = editor?.value ?? original;
+        const tests = block.dataset.mode === "test";
+        run.disabled = edit.disabled = reset.disabled = true;
+        if (editor) editor.readOnly = true;
+        result(out, "Компилирую в Rust Playground…", "muted");
+        try {
+            await execute(source, tests, out);
+        } finally {
+            run.disabled = edit.disabled = reset.disabled = false;
+            if (editor) editor.readOnly = false;
+        }
+    });
+}
+</script>
+</body></html>
