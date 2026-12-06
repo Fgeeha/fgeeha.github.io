@@ -27,7 +27,17 @@
     "name": "Nikita S. Kolesnikov",
     "alternateName": "Колесников Никита Сергеевич",
     "url": "https://fgeeha.github.io/research/",
-    "identifier": "https://orcid.org/0009-0008-5480-6137",
+    "identifier": [
+      {"@type": "PropertyValue", "propertyID": "ORCID", "value": "0009-0008-5480-6137"},
+      {"@type": "PropertyValue", "propertyID": "ResearcherID", "value": "RQU-6542-2026"},
+      {"@type": "PropertyValue", "propertyID": "eLibrary AuthorID", "value": "1169186"},
+      {"@type": "PropertyValue", "propertyID": "SPIN-РИНЦ", "value": "6973-8490"}
+    ],
+    "sameAs": [
+      "https://orcid.org/0009-0008-5480-6137",
+      "https://www.webofscience.com/wos/author/rid/RQU-6542-2026",
+      "https://elibrary.ru/author_profile.asp?id=1169186"
+    ],
     "affiliation": {
       "@type": "CollegeOrUniversity",
       "name": "Volgograd State Technical University",
@@ -36,6 +46,16 @@
     "jobTitle": "PhD Student",
     "knowsAbout": ["plant disease diagnosis", "domain adaptation", "model compression", "edge computing", "explainable AI", "computer vision"]
   }
+  </script>
+
+  <script>
+    (function () {
+      var ok = { en: 1, ru: 1 };
+      var lang = new URLSearchParams(location.search).get("lang");
+      if (!ok[lang]) { try { lang = localStorage.getItem("research-lang"); } catch (e) {} }
+      if (!ok[lang]) lang = (navigator.language || "").slice(0, 2) === "ru" ? "ru" : "en";
+      if (lang === "ru") { document.documentElement.classList.add("ru"); document.documentElement.lang = "ru"; }
+    })();
   </script>
 
   <style>
@@ -76,6 +96,7 @@
 
     /* ── Header ── */
     header {
+      position: relative;
       padding: 72px 0 48px;
       border-bottom: 3px double var(--rule);
       animation: rise 0.7s ease both;
@@ -143,6 +164,21 @@
       flex: none;
     }
     .id-chip.orcid .dot { background: #a6ce39; }
+    .id-chip.wos .dot { background: #5e33bf; }
+    .id-chip.elib .dot { background: #e30613; }
+
+    /* language switch: both languages live in the markup, body.ru picks one */
+    html.ru .l-en, html:not(.ru) .l-ru { display: none; }
+    .lang-switch {
+      position: absolute; top: 24px; right: 0;
+      display: flex; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden;
+      background: var(--card);
+    }
+    .lang-switch button {
+      font: 13px var(--serif-body); letter-spacing: 0.12em;
+      padding: 5px 13px; border: 0; background: none; color: var(--ink-soft); cursor: pointer;
+    }
+    .lang-switch button[aria-pressed="true"] { background: var(--green-deep); color: var(--paper); }
 
     /* ── Sections ── */
     section { padding: 46px 0 8px; animation: rise 0.7s ease both; }
@@ -276,6 +312,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       header, section { animation: none; }
+      .id-chip, .topic { transition: none; }
     }
   </style>
 </head>
@@ -283,118 +320,206 @@
   <div class="wrap">
 
     <header>
-      <p class="kicker">Research profile <span class="leaf">❧</span> AI × Plant Pathology</p>
-      <h1>Nikita S. <strong>Kolesnikov</strong></h1>
-      <p class="name-ru">Колесников Никита Сергеевич</p>
-      <p class="lede">
+      <div class="lang-switch" role="group" aria-label="Language / Язык">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
+      <p class="kicker"><span class="l-en">Research profile</span><span class="l-ru" lang="ru">Научный профиль</span> <span class="leaf">❧</span> <span class="l-en">AI × Plant Pathology</span><span class="l-ru" lang="ru">ИИ × фитопатология</span></p>
+      <h1 class="l-en">Nikita S. <strong>Kolesnikov</strong></h1>
+      <h1 class="l-ru" lang="ru"><strong>Колесников</strong> Никита Сергеевич</h1>
+      <p class="name-ru l-en" lang="ru">Колесников Никита Сергеевич</p>
+      <p class="name-ru l-ru" lang="en">Nikita S. Kolesnikov</p>
+      <p class="lede l-en">
         PhD student at Volgograd State Technical University. I work on AI methods
         for plant disease diagnosis that survive the journey from the lab to the
         field — and fit on a device you can hold in one hand.
       </p>
+      <p class="lede l-ru" lang="ru">
+        Аспирант Волгоградского государственного технического университета.
+        Разрабатываю методы искусственного интеллекта для диагностики болезней
+        растений, которые сохраняют точность при переходе из лаборатории в поле
+        и помещаются на устройство, умещающееся в руке.
+      </p>
       <div class="id-row">
         <a class="id-chip orcid" href="https://orcid.org/0009-0008-5480-6137" rel="me"><span class="dot"></span>ORCID 0009-0008-5480-6137</a>
+        <a class="id-chip wos" href="https://www.webofscience.com/wos/author/rid/RQU-6542-2026" rel="me"><span class="dot"></span>WoS ResearcherID RQU-6542-2026</a>
+        <a class="id-chip elib" href="https://elibrary.ru/author_profile.asp?id=1169186" rel="me"><span class="dot"></span>eLibrary AuthorID 1169186</a>
         <span class="id-chip"><span class="dot"></span>SPIN РИНЦ 6973-8490</span>
-        <a class="id-chip" href="https://github.com/ml-nskolesnikov" rel="me"><span class="dot"></span>GitHub (research)</a>
-        <a class="id-chip" href="https://github.com/Fgeeha" rel="me"><span class="dot"></span>GitHub (dev)</a>
+        <a class="id-chip" href="https://github.com/ml-nskolesnikov" rel="me"><span class="dot"></span><span class="l-en">GitHub (research)</span><span class="l-ru" lang="ru">GitHub (наука)</span></a>
+        <a class="id-chip" href="https://github.com/Fgeeha" rel="me"><span class="dot"></span><span class="l-en">GitHub (dev)</span><span class="l-ru" lang="ru">GitHub (разработка)</span></a>
         <a class="id-chip" href="mailto:kolesnikov.nikitavlg@gmail.com"><span class="dot"></span>kolesnikov.nikitavlg@gmail.com</a>
       </div>
     </header>
 
     <section id="research">
-      <h2>Research</h2>
+      <h2><span class="l-en">Research</span><span class="l-ru" lang="ru">Направления исследований</span></h2>
       <div class="topics">
-        <div class="topic">
+        <div class="topic l-en">
           <h3>Lab-to-field domain adaptation</h3>
           <p>CORAL, CW-CORAL, DANN and CDAN for plant disease recognition when training images come from the lab and real leaves come from the field.</p>
         </div>
-        <div class="topic">
+        <div class="topic l-ru" lang="ru">
+          <h3>Доменная адаптация «лаборатория → поле»</h3>
+          <p>CORAL, CW-CORAL, DANN и CDAN для распознавания болезней растений, когда обучающие снимки сделаны в лаборатории, а реальные листья — в поле.</p>
+        </div>
+        <div class="topic l-en">
           <h3>Model compression &amp; quantization</h3>
           <p>Stage-wise attribution of accuracy loss in compression pipelines; INT8 post-training quantization; ~10× feature database compression without retrieval loss.</p>
         </div>
-        <div class="topic">
+        <div class="topic l-ru" lang="ru">
+          <h3>Сжатие и квантование моделей</h3>
+          <p>Поэтапная атрибуция потерь точности в конвейерах сжатия; посттренировочное квантование INT8; ~10-кратное сжатие базы признаков без потери точности поиска.</p>
+        </div>
+        <div class="topic l-en">
           <h3>Edge deployment</h3>
           <p>Running diagnosis on Raspberry Pi-class hardware: latency budgets, hardware benchmarking infrastructure, deployable models under 3 MB.</p>
         </div>
-        <div class="topic">
+        <div class="topic l-ru" lang="ru">
+          <h3>Развёртывание на edge-устройствах</h3>
+          <p>Диагностика на оборудовании класса Raspberry Pi: ограничения по задержке, инфраструктура аппаратного бенчмаркинга, развёртываемые модели размером менее 3 МБ.</p>
+        </div>
+        <div class="topic l-en">
           <h3>Explainable AI</h3>
           <p>Grad-CAM and SHAP explanations for diagnosis models, aimed at decisions an agronomist can actually check.</p>
+        </div>
+        <div class="topic l-ru" lang="ru">
+          <h3>Объяснимый ИИ</h3>
+          <p>Объяснения Grad-CAM и SHAP для диагностических моделей — чтобы агроном мог проверить, на чём основано решение.</p>
         </div>
       </div>
     </section>
 
     <section id="publications">
-      <h2>Publications</h2>
+      <h2><span class="l-en">Publications</span><span class="l-ru" lang="ru">Публикации</span></h2>
       <div class="pub">
-        <span class="status">In press</span>
-        <p class="authors"><b>Kolesnikov N.&nbsp;S.</b>, Kravets A.&nbsp;G.</p>
-        <p class="title-en">A System Model of Edge Plant Disease Diagnosis: 10× Feature Database Compression Without Loss of Retrieval Accuracy</p>
-        <p class="title-ru">Системная модель edge-диагностики заболеваний растений: 10-кратное сжатие базы признаков без потери точности поиска</p>
-        <p class="venue">SEDM-2026 conference proceedings · accepted, in press, 2026</p>
+        <span class="status"><span class="l-en">In press</span><span class="l-ru" lang="ru">В печати</span></span>
+        <p class="authors l-en"><b>Kolesnikov N.&nbsp;S.</b>, Kravets A.&nbsp;G.</p>
+        <p class="authors l-ru" lang="ru"><b>Колесников Н.&nbsp;С.</b>, Кравец А.&nbsp;Г.</p>
+        <p class="title-en l-en">A System Model of Edge Plant Disease Diagnosis: 10× Feature Database Compression Without Loss of Retrieval Accuracy</p>
+        <p class="title-ru l-en" lang="ru">Системная модель edge-диагностики заболеваний растений: 10-кратное сжатие базы признаков без потери точности поиска</p>
+        <p class="title-en l-ru" lang="ru">Системная модель edge-диагностики заболеваний растений: 10-кратное сжатие базы признаков без потери точности поиска</p>
+        <p class="title-ru l-ru" lang="en">A System Model of Edge Plant Disease Diagnosis: 10× Feature Database Compression Without Loss of Retrieval Accuracy</p>
+        <p class="venue l-en">SEDM-2026 conference proceedings · accepted, in press, 2026</p>
+        <p class="venue l-ru" lang="ru">Сборник трудов конференции SEDM-2026 · принята, в печати, 2026</p>
       </div>
     </section>
 
     <section id="education">
-      <h2>Education</h2>
+      <h2><span class="l-en">Education</span><span class="l-ru" lang="ru">Образование</span></h2>
       <div class="aff">
         <div class="years">2024 — 2027</div>
-        <div class="what">
-          <b>PhD student</b>, specialty 1.2.1 (Artificial Intelligence and Machine Learning)<br>
+        <div class="what l-en">
+          <b>PhD student</b>, specialty 2.3.1 (System Analysis, Control and Information Processing, Statistics)<br>
           <span class="sub"><a href="https://vstu.ru">Volgograd State Technical University</a> · Department of Computer-Aided Design and Search Construction Systems · advisor: Prof. Alla G. Kravets, Dr. Sc.</span>
+        </div>
+        <div class="what l-ru" lang="ru">
+          <b>Аспирант</b>, специальность 2.3.1 «Системный анализ, управление и обработка информации, статистика»<br>
+          <span class="sub"><a href="https://vstu.ru">Волгоградский государственный технический университет</a> · кафедра «Системы автоматизированного проектирования и поискового конструирования» · научный руководитель: д.т.н., проф. А.&nbsp;Г.&nbsp;Кравец</span>
         </div>
       </div>
       <div class="aff">
         <div class="years">2022 — 2024</div>
-        <div class="what">
+        <div class="what l-en">
           <b>Master's degree</b>, 09.04.03 Applied Informatics<br>
           <span class="sub"><a href="https://volgau.ru/">Volgograd State Agrarian University</a> · Department of Information Systems and Technologies</span>
+        </div>
+        <div class="what l-ru" lang="ru">
+          <b>Магистратура</b>, 09.04.03 «Прикладная информатика»<br>
+          <span class="sub"><a href="https://volgau.ru/">Волгоградский государственный аграрный университет</a> · кафедра «Информационные системы и технологии»</span>
         </div>
       </div>
       <div class="aff">
         <div class="years">2018 — 2022</div>
-        <div class="what">
+        <div class="what l-en">
           <b>Bachelor's degree</b>, 09.03.03 Applied Informatics<br>
           <span class="sub"><a href="https://volgau.ru/">Volgograd State Agrarian University</a> · Department of Information Systems and Technologies</span>
+        </div>
+        <div class="what l-ru" lang="ru">
+          <b>Бакалавриат</b>, 09.03.03 «Прикладная информатика»<br>
+          <span class="sub"><a href="https://volgau.ru/">Волгоградский государственный аграрный университет</a> · кафедра «Информационные системы и технологии»</span>
         </div>
       </div>
     </section>
 
     <section id="employment">
-      <h2>Employment</h2>
+      <h2><span class="l-en">Employment</span><span class="l-ru" lang="ru">Опыт работы</span></h2>
       <div class="aff">
-        <div class="years">2025 — now</div>
-        <div class="what">
+        <div class="years"><span class="l-en">2025 — now</span><span class="l-ru" lang="ru">2025 — н.&nbsp;в.</span></div>
+        <div class="what l-en">
           <b>Lead Engineer</b> (QA &amp; analysis)<br>
           <span class="sub"><a href="https://citvo.ru">Volgograd Region Information Technology Center</a> · Volgograd</span>
         </div>
-      </div>
-      <div class="aff">
-        <div class="years">2025</div>
-        <div class="what">
-          <b>System Analyst</b><br>
-          <span class="sub"><a href="https://vlgtrans.ru/">Volgatrans VLG</a> · Volgograd · Jun — Aug 2025</span>
+        <div class="what l-ru" lang="ru">
+          <b>Ведущий инженер</b> (тестирование и анализ)<br>
+          <span class="sub"><a href="https://citvo.ru">Центр информационных технологий Волгоградской области</a> · Волгоград</span>
         </div>
       </div>
       <div class="aff">
         <div class="years">2025</div>
-        <div class="what">
+        <div class="what l-en">
+          <b>System Analyst</b><br>
+          <span class="sub"><a href="https://vlgtrans.ru/">Volgatrans VLG</a> · Volgograd · Jun — Aug 2025</span>
+        </div>
+        <div class="what l-ru" lang="ru">
+          <b>Системный аналитик</b><br>
+          <span class="sub"><a href="https://vlgtrans.ru/">Волгатранс ВЛГ</a> · Волгоград · июнь — август 2025</span>
+        </div>
+      </div>
+      <div class="aff">
+        <div class="years">2025</div>
+        <div class="what l-en">
           <b>PHP Developer</b><br>
           <span class="sub"><a href="https://www.clickon.ru/">clickon</a> · Feb — May 2025</span>
+        </div>
+        <div class="what l-ru" lang="ru">
+          <b>PHP-разработчик</b><br>
+          <span class="sub"><a href="https://www.clickon.ru/">clickon</a> · февраль — май 2025</span>
         </div>
       </div>
       <div class="aff">
         <div class="years">2021 — 2024</div>
-        <div class="what">
+        <div class="what l-en">
           <b>IT Specialist</b>, Department of Development and Implementation of the University System<br>
           <span class="sub"><a href="https://volgau.ru/">Volgograd State Agrarian University</a> · Dec 2021 — Jul 2024</span>
+        </div>
+        <div class="what l-ru" lang="ru">
+          <b>Специалист по ИТ</b>, отдел разработки и внедрения информационной системы университета<br>
+          <span class="sub"><a href="https://volgau.ru/">Волгоградский государственный аграрный университет</a> · декабрь 2021 — июль 2024</span>
         </div>
       </div>
     </section>
 
     <footer>
-      <span>© 2026 Nikita S. Kolesnikov</span>
-      <span><a href="/">← main site</a> · <a href="/cv/">CV</a></span>
+      <span class="l-en">© 2026 Nikita S. Kolesnikov</span>
+      <span class="l-ru" lang="ru">© 2026 Колесников Н.&nbsp;С.</span>
+      <span class="l-en"><a href="/">← main site</a> · <a href="/cv/">CV</a></span>
+      <span class="l-ru" lang="ru"><a href="/">← основной сайт</a> · <a href="/cv/">Резюме</a></span>
     </footer>
 
   </div>
+  <script>
+    (function () {
+      var titles = {
+        en: "Nikita S. Kolesnikov — Research | AI for Plant Disease Diagnosis",
+        ru: "Колесников Никита Сергеевич — научный профиль | ИИ для диагностики болезней растений"
+      };
+      var root = document.documentElement;
+      function apply(lang) {
+        root.classList.toggle("ru", lang === "ru");
+        root.lang = lang;
+        document.title = titles[lang];
+        document.querySelectorAll(".lang-switch button").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+        });
+      }
+      document.querySelectorAll(".lang-switch button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          apply(b.dataset.lang);
+          try { localStorage.setItem("research-lang", b.dataset.lang); } catch (e) {}
+        });
+      });
+      apply(root.classList.contains("ru") ? "ru" : "en");
+    })();
+  </script>
 </body>
 </html>
